@@ -294,6 +294,8 @@ def generate_smart_suggestions(stock_symbol, is_followup, conversation_context):
     """Generate suggestions based on conversation history and context"""
     import random
     
+import utils.transport
+import utils.session
     mentioned_stocks = conversation_context.get('mentioned_stocks', [])
     message_count = conversation_context.get('message_count', 0)
     current_stock = conversation_context.get('current_stock')
