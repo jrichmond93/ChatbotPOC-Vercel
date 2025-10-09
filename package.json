@@ -1,7 +1,7 @@
 {
-  "name": "fullstack-react-python",
+  "name": "chatbot-poc-vercel",
   "version": "1.0.0",
-  "description": "Full-stack application with React frontend and Python backend",
+  "description": "Full-stack chatbot application with React frontend and Python backend for Vercel",
   "main": "index.js",
   "scripts": {
     "dev": "concurrently \"npm run client\" \"npm run server\"",
@@ -15,7 +15,9 @@
     "install-client": "cd frontend && npm install",
     "install-server": "cd backend && pip install -r requirements.txt",
     "install-all": "npm run install-client && npm run install-server",
-    "build": "cd frontend && npm run build",
+    "build": "npm run build:frontend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:vercel": "./build-vercel.sh",
     "env:local": "bash switch-env.sh local",
     "env:vercel": "bash switch-env.sh vercel",
     "env:mock": "bash switch-env.sh mock",
@@ -27,7 +29,9 @@
     "flask",
     "fullstack",
     "chatbot",
-    "conversation-memory"
+    "conversation-memory",
+    "vercel",
+    "serverless"
   ],
   "author": "Developer Reference Implementation",
   "license": "MIT",
