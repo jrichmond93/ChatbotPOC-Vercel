@@ -219,7 +219,10 @@ dist
 
 # Gatsby files
 .cache/
-public
+# public
+
+# Allow frontend/public for React app
+!frontend/public
 
 # Storybook build outputs
 .out
