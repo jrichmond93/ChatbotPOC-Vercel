@@ -1,5 +1,8 @@
 {
   "version": 2,
+  "buildCommand": null,
+  "installCommand": null,
+  "outputDirectory": null,
   "builds": [
     {
       "src": "frontend/package.json",
@@ -22,10 +25,6 @@
     {
       "src": "/api/(.*)",
       "dest": "/api/$1"
-    },
-    {
-      "src": "/static/(.*)",
-      "dest": "/static/$1"
     },
     {
       "src": "/(.*\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot))",
