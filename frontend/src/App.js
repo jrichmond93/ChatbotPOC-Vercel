@@ -191,7 +191,7 @@ function App() {
       
       <header className="App-header">
         <h1>Full-Stack React + Python App</h1>
-        <p>A simple task manager built with React frontend and Flask backend</p>
+        <p>A simple task manager built with React frontend and Flask backend for Vercel</p>
       </header>
 
       <main className="App-main">
