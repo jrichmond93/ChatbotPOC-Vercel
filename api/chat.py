@@ -1,3 +1,4 @@
+from http.server import BaseHTTPRequestHandler
 import json
 import uuid
 from datetime import datetime
@@ -61,96 +62,85 @@ def extract_personal_info(message):
     
     return personal_info
 
-def handler(event, context):
-    """Vercel serverless function handler for chat API"""
-    
-    # Handle CORS preflight
-    if event.get('httpMethod') == 'OPTIONS':
-        return {
-            'statusCode': 200,
-            'headers': {
-                'Access-Control-Allow-Origin': '*',
-                'Access-Control-Allow-Headers': 'Content-Type',
-                'Access-Control-Allow-Methods': 'POST, OPTIONS'
-            },
-            'body': ''
-        }
-    
-    # Only accept POST requests
-    if event.get('httpMethod') != 'POST':
-        return {
-            'statusCode': 405,
-            'headers': {
-                'Access-Control-Allow-Origin': '*',
-                'Content-Type': 'application/json'
-            },
-            'body': json.dumps({'error': 'Method not allowed'})
-        }
-    
-    headers = {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Content-Type': 'application/json'
-    }
-    
-    try:
-        # Parse request body
-        body = json.loads(event.get('body', '{}'))
-        message = body.get('message', '')
-        session_id = body.get('sessionId') or str(uuid.uuid4())
-        request_context = body.get('context', {})
-        
-        if not message:
-            return {
-                'statusCode': 400,
-                'headers': headers,
-                'body': json.dumps({'error': 'Message is required'})
+class handler(BaseHTTPRequestHandler):
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.end_headers()
+
+    def do_POST(self):
+        try:
+            # Get request body
+            content_length = int(self.headers.get('Content-Length', 0))
+            if content_length > 0:
+                post_data = self.rfile.read(content_length)
+                body = json.loads(post_data.decode('utf-8'))
+            else:
+                body = {}
+                
+            message = body.get('message', '')
+            session_id = body.get('sessionId') or str(uuid.uuid4())
+            request_context = body.get('context', {})
+            
+            if not message:
+                self.send_response(400)
+                self.send_header('Content-type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Message is required'}).encode('utf-8'))
+                return
+            
+            # Get conversation history
+            conversation = get_conversation_history(session_id)
+            messages = conversation['messages']
+            
+            # Add user message to history
+            messages.append({
+                'sender': 'user',
+                'message': message,
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            # Generate bot response
+            bot_message = generate_response(message, conversation, request_context)
+            
+            # Add bot response to history
+            messages.append({
+                'sender': 'bot',
+                'message': bot_message,
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            # Extract personal info
+            personal_info = extract_personal_info(message)
+            
+            # Update conversation memory
+            update_conversation(session_id, messages, personal_info, request_context)
+            
+            # Send response
+            response = {
+                'response': bot_message,
+                'sessionId': session_id,
+                'conversationSummary': f"Chat with {len(messages)} messages"
             }
-        
-        # Get conversation history
-        conversation = get_conversation_history(session_id)
-        messages = conversation['messages']
-        
-        # Add user message to history
-        messages.append({
-            'sender': 'user',
-            'message': message,
-            'timestamp': datetime.now().isoformat()
-        })
-        
-        # Generate bot response
-        bot_message = generate_response(message, conversation, request_context)
-        
-        # Add bot response to history
-        messages.append({
-            'sender': 'bot',
-            'message': bot_message,
-            'timestamp': datetime.now().isoformat()
-        })
-        
-        # Extract personal info
-        personal_info = extract_personal_info(message)
-        
-        # Update conversation memory
-        update_conversation(session_id, messages, personal_info, request_context)
-        
-        # Send response
-        response = {
-            'response': bot_message,
-            'sessionId': session_id,
-            'conversationSummary': f"Chat with {len(messages)} messages"
-        }
-        
-        return {
-            'statusCode': 200,
-            'headers': headers,
-            'body': json.dumps(response)
-        }
-        
-    except Exception as e:
-        return {
-            'statusCode': 500,
-            'headers': headers,
-            'body': json.dumps({'error': str(e)})
-        }
+            
+            # Set response headers
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+            self.end_headers()
+            
+            # Send response body
+            self.wfile.write(json.dumps(response).encode('utf-8'))
+            
+        except Exception as e:
+            # Error response
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
