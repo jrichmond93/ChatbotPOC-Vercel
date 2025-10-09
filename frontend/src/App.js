@@ -39,10 +39,14 @@ function App() {
     try {
       setLoading(true);
       const response = await axios.get('/api/tasks');
-      setTasks(response.data);
+      // Ensure response.data is an array
+      const tasksData = Array.isArray(response.data) ? response.data : [];
+      setTasks(tasksData);
       setError(null);
     } catch (err) {
-      setError('Failed to fetch tasks. Make sure the backend is running.');
+      // If tasks API doesn't exist, use empty array
+      setTasks([]);
+      setError('Tasks API not available in production mode.');
       console.error('Error fetching tasks:', err);
     } finally {
       setLoading(false);
