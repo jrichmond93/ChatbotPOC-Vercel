@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import axios from 'axios';
-import API_CONFIG from './apiConfig';
+import MockDataService from './mockDataService';
 import './ChatBot.css';
 
 const ChatBot = ({ 
@@ -95,32 +94,21 @@ const ChatBot = ({
 
   const fetchSuggestions = async (isFollowup = false) => {
     try {
-      const requestConfig = API_CONFIG.formatSuggestionsRequest(
+      // Simulate API delay for realistic UX
+      await MockDataService.delay(300);
+      
+      // Generate mock suggestions based on context
+      const mockSuggestions = MockDataService.generateMockSuggestions(
         isFollowup || conversationStarted,
-        stockData,
-        sessionId
+        stockData
       );
-
-      API_CONFIG.logApiCall('suggestions', requestConfig.method, requestConfig.url, requestConfig.data);
-
-      let response;
-      if (requestConfig.method === 'GET') {
-        response = await axios.get(requestConfig.url);
-      } else {
-        response = await axios.post(requestConfig.url, requestConfig.data);
-      }
-      setSuggestions(response.data.suggestions || []);
+      
+      setSuggestions(mockSuggestions);
       setShowSuggestions(true);
       
-      // Update conversation summary if provided
-      if (response.data.conversationContext && response.data.conversationContext.summary) {
-        const newSummary = response.data.conversationContext.summary;
-        onSessionUpdate && onSessionUpdate(sessionId, newSummary, conversationStarted);
-      }
+      console.log('📋 Mock suggestions generated:', mockSuggestions);
     } catch (error) {
-      console.error('Error fetching suggestions:', error);
-      console.error('Suggestions error details:', error.response?.data || error.message);
-      console.error('Suggestions request URL:', error.config?.url);
+      console.error('Error generating suggestions:', error);
       setSuggestions([]);
     }
   };
@@ -148,18 +136,16 @@ const ChatBot = ({
     setShowSuggestions(false); // Hide suggestions while processing
 
     try {
-      // Send message to backend with conversation memory using environment-aware config
-      const chatUrl = API_CONFIG.getUrl('chat');
-      const requestData = API_CONFIG.formatChatRequest(textToSend, sessionId, stockData);
+      // Simulate realistic AI response delay
+      await MockDataService.delay(800);
       
-      API_CONFIG.logApiCall('chat', 'POST', chatUrl, requestData);
-
-      const response = await axios.post(chatUrl, requestData);
-
-      // Add bot response from backend
+      // Generate mock response based on message content and context
+      const mockResponseText = MockDataService.generateMockResponse(textToSend, stockData);
+      
+      // Add bot response using mock data
       const botResponse = {
         id: Date.now() + 1,
-        text: response.data.response,
+        text: mockResponseText,
         sender: 'bot',
         timestamp: new Date()
       };
@@ -168,26 +154,25 @@ const ChatBot = ({
       onMessagesUpdate && onMessagesUpdate(updatedMessages);
       setIsTyping(false);
       
-      // Update session data
-      const newSessionId = response.data.sessionId || sessionId;
-      const newConversationSummary = response.data.conversationSummary || conversationSummary;
+      // Update session data for demo
+      const demoSessionId = sessionId || `demo-${Date.now()}`;
+      const demoSummary = `Demo conversation with ${updatedMessages.length} messages`;
       const newConversationStarted = true;
       
-      onSessionUpdate && onSessionUpdate(newSessionId, newConversationSummary, newConversationStarted);
+      onSessionUpdate && onSessionUpdate(demoSessionId, demoSummary, newConversationStarted);
       
-      // Fetch new follow-up suggestions after bot responds
+      // Generate new follow-up suggestions after bot responds
       await fetchSuggestions(true);
+      
+      console.log('🤖 Mock response generated:', mockResponseText);
 
     } catch (error) {
-      console.error('Error sending message:', error);
-      console.error('Error details:', error.response?.data || error.message);
-      console.error('Request URL:', error.config?.url);
-      console.error('Request method:', error.config?.method);
+      console.error('Error generating mock response:', error);
       
-      // Fallback to local response if API fails
+      // Fallback response for any errors
       const fallbackResponse = {
         id: Date.now() + 1,
-        text: `I'm sorry, I'm having trouble connecting right now. Error: ${error.message}. Please check the console for details.`,
+        text: "I'm sorry, there was an error processing your message. This is a frontend demo - in production I'd be connected to real AI services!",
         sender: 'bot',
         timestamp: new Date()
       };
