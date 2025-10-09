@@ -32,7 +32,7 @@ const ChatBot = ({
         id: 1,
         text: stockData 
           ? `Hello! I can help you with information about ${stockData.symbol} (${stockData.name}). Current price is $${stockData.price}. What would you like to know?`
-          : "Hello! I'm your AI assistant. I can help you with tasks, stock information, and answer questions. How can I assist you today?",
+          : "Hello! I'm your favorite AI assistant. I can help you with tasks, stock information, and answer questions. How can I assist you today?",
         sender: 'bot',
         timestamp: new Date()
       }
