@@ -1,9 +1,18 @@
 {
   "version": 2,
-  "buildCommand": "cd frontend && npm install && npm run build && cp -r build/* ../public/",
-  "outputDirectory": "public",
-  "installCommand": "npm install",
-  "framework": null,
+  "builds": [
+    {
+      "src": "frontend/package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "build"
+      }
+    },
+    {
+      "src": "api/*.py",
+      "use": "@vercel/python"
+    }
+  ],
   "functions": {
     "api/*.py": {
       "runtime": "python3.9"
@@ -20,11 +29,11 @@
     },
     {
       "src": "/(.*\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot))",
-      "dest": "/$1"
+      "dest": "/frontend/build/$1"
     },
     {
       "src": "/(.*)",
-      "dest": "/index.html"
+      "dest": "/frontend/build/index.html"
     }
   ]
 }
