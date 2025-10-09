@@ -1,13 +1,13 @@
 import json
 
-def handler(event, context):
+def handler(request):
     """
     Simple tasks API endpoint for Vercel serverless functions
     Returns mock task data for demo purposes
     """
     
     # Handle CORS preflight
-    if event.get('httpMethod') == 'OPTIONS':
+    if request.method == 'OPTIONS':
         return {
             'statusCode': 200,
             'headers': {
@@ -18,7 +18,7 @@ def handler(event, context):
             'body': ''
         }
     
-    method = event.get('httpMethod', 'GET')
+    method = request.method
     
     # Mock task data
     mock_tasks = [
@@ -45,7 +45,13 @@ def handler(event, context):
         
         elif method == 'POST':
             # Create new task
-            body = json.loads(event.get('body', '{}'))
+            if hasattr(request, 'get_json'):
+                body = request.get_json() or {}
+            else:
+                body_str = getattr(request, 'data', b'').decode('utf-8')
+                if not body_str and hasattr(request, 'body'):
+                    body_str = request.body
+                body = json.loads(body_str) if body_str else {}
             new_task = {
                 'id': len(mock_tasks) + 1,
                 'title': body.get('title', 'New Task'),
